@@ -1,7 +1,7 @@
 // Offline-first: serve from cache immediately, refresh the cache in the background
 // so a new deploy is picked up on the next launch.
-const CACHE = 'tap-timer-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'tap-timer-v2';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './bell.m4a'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

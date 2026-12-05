@@ -13,3 +13,7 @@ It is a static PWA: `index.html`, `manifest.webmanifest`, `sw.js` and icons. The
 ## Deploy
 
 Push to `main` with GitHub Pages enabled (Settings → Pages → Deploy from branch `main`, folder `/`). The service worker serves the cached copy and fetches updates in the background, so a new deploy appears on the second launch after you push.
+
+## Credits
+
+`bell.m4a` is trimmed, faded and re-encoded from [Tibetan Singing Bowl hit 11inch.flac](https://commons.wikimedia.org/wiki/File:Tibetan_Singing_Bowl_hit_11inch.flac) by דג בלי מלח on Wikimedia Commons, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The edited file is shared under the same license.

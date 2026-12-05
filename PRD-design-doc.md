@@ -80,7 +80,7 @@ The app has four session states (Setup, Running, Alarm and Results) and a Histor
 
 - The Start tap creates and resumes the `AudioContext`, which satisfies iOS's rule that audio must start from a user gesture. Start also sets `navigator.audioSession.type = 'playback'` so Silent Mode doesn't mute the click or the alarm. The volume is the media volume, not the ringer volume.
 - The end is detected by the frame loop and by a backup `setTimeout`. When the page becomes visible again (`visibilitychange`), the app checks whether the end time has passed. If so, it goes straight to Alarm.
-- **Chime sound.** It is synthesized in Web Audio and modeled on the feel of the iPhone's Chimes tone, a bright, rising, bell-like phrase. Apple's audio file isn't copied. Each bell note is additive synthesis: sine partials at frequency ratios 1, 2, 2.76 and 5.4, each with an exponential decay of about 1.2 s (higher partials decay faster). A four-note rising phrase plays every 2.5 s with notes 180 ms apart, for example C6, E6, G6 and C7. The volume ramps from 50% to 100% over the first 20 s.
+- **Chime sound.** A recorded singing-bowl strike (`bell.m4a`, about 16 s with a faded tail, decoded into an `AudioBuffer` when Start is tapped) rings three times, 5 s apart. The set of three repeats every 30 s until dismissed, starting a little quieter and reaching full volume by about 20 s. Dismissing fades the sound out over 0.4 s instead of cutting it. If the file can't be loaded, a synthesized chime plays instead: sine partials at ratios 1, 2, 2.76 and 5.4 in a rising four-note phrase every 2.5 s.
 - The phrase repeats until you tap to dismiss. It's scheduled ahead on the audio clock, so playback stays smooth even if JS is busy.
 
 **Keeping the screen on.**
@@ -103,33 +103,35 @@ The app has four session states (Setup, Running, Alarm and Results) and a Histor
 
 **Results and History rendering.**
 
-- Results is a table plus an inline SVG bar chart of the intervals, with a dashed line at the mean.
+- Results is a table plus an inline SVG bar chart of the intervals, with a dashed line at the median, which a single unusually long or short interval barely moves.
 - History is a table with one row per session: date and time, duration, tap count, mean, median, minimum and maximum interval. It is sorted newest first, and rows stopped early are marked.
 - CSV export goes through `navigator.share` with a text file, falling back to `navigator.clipboard.writeText`.
 
 ## Interval analysis
 
-Let t0 be the session start, t1 through tn the event times, and T the set duration. The intervals are measured from the start, so the first interval is the wait before the first tap:
+Let t0 be the session start, t1 through tn the event times, and T the set duration. The wait before the first tap, t1 − t0, is settling-in time: it is usually much longer than the rest and would distort every statistic. So it isn't counted as an interval. The intervals run from tap to tap, giving m = n − 1 of them:
 
 ```latex
-\Delta_i = t_i - t_{i-1}, \qquad i = 1, \dots, n
+\Delta_i = t_i - t_{i-1}, \qquad i = 2, \dots, n
 ```
 
-The gap after the last event, T − (tn − t0), is shown separately and is not counted as an interval.
+The wait before the first tap and the gap after the last event, T − (tn − t0), are shown separately as "Before first tap" and "After last tap". Neither is counted as an interval.
 
-The summary shows the count n, the mean, the median, and the minimum and maximum, with their positions in the sequence. The median is the middle value of the sorted intervals, or the average of the two middle values when n is even.
+Because statistics are computed from the stored event times whenever they're shown, this rule applies to sessions recorded before it was introduced too.
+
+The summary shows the tap count n, the mean, the median, and the minimum and maximum, with their positions in the sequence. The median is the middle value of the sorted intervals, or the average of the two middle values when n is even.
 
 ```latex
-\bar\Delta = \frac{1}{n}\sum_{i=1}^{n}\Delta_i, \qquad \Delta_{\min} = \min_i \Delta_i, \qquad \Delta_{\max} = \max_i \Delta_i
+\bar\Delta = \frac{1}{m}\sum_{i=2}^{n}\Delta_i, \qquad \Delta_{\min} = \min_i \Delta_i, \qquad \Delta_{\max} = \max_i \Delta_i
 ```
 
-The trend is the least-squares slope b of the intervals against their position i. If b is positive the intervals are lengthening; if negative, they're shortening. The slope is shown only when n ≥ 5.
+The trend is the least-squares slope b of the intervals against their position i. If b is positive the intervals are lengthening; if negative, they're shortening. The slope is shown only when there are at least 5 intervals (n ≥ 6).
 
 ```latex
 b = \frac{\sum_{i}(i-\bar\imath)(\Delta_i-\bar\Delta)}{\sum_{i}(i-\bar\imath)^2}
 ```
 
-The statistics shown depend on the number of events. With n = 0 the screen shows "No events." With n = 1, the single interval is shown as the mean, the median, the minimum and the maximum. Durations are displayed as m:ss.SSS, and the CSV stores raw milliseconds.
+The statistics shown depend on the number of events. With n = 0 the screen shows "No taps were recorded." With n = 1 there are no intervals, so only the wait before the tap and the gap after it are shown. With n = 2, the single interval is shown as the mean, the median, the minimum and the maximum. Durations are displayed as m:ss.SSS, and the CSV stores raw milliseconds.
 
 **Across sessions.** History computes the same four statistics for each session independently, one row per session. Sessions of different lengths are compared directly, and the duration column makes the difference visible.
 
@@ -161,4 +163,4 @@ The build runs in three steps. Each is usable on the phone before the next begin
 - [ ] Kill the app mid-session and relaunch: the session resumes with all taps.
 - [ ] After 3 sessions, History shows 3 rows, newest first, whose mean, median, minimum and maximum match each session's Results.
 - [ ] In airplane mode, the app opens from the Home Screen and works fully.
-- [ ] The CSV opens in Numbers with the columns index, epoch\_ms, offset\_ms and interval\_ms.
+- [ ] The CSV opens in Numbers with the columns index, epoch\_ms, offset\_ms and interval\_ms. The first row's interval\_ms is blank.
